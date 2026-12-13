@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stroop lab</title>
+<meta name="claude:search" content="An interactive Stroop task for psychology students. Students set the parameters of the experiment (task, colors, number of congruent, incongruent and neutral trials, order, timing, feedback), run themselves through it with the keyboard or on-screen buttons, and see reaction times and accuracy by condition. Runs are kept side by side for comparison and can be copied as tab-separated data. A dark stimulus stage with colored words, controls beside it and results below.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#dddddd,#2c2c2c);--panel:light-dark(#f4f4f4,#181818);--mint:#b8f5d0;--mint-ink:#0d3b22;--acc:light-dark(#0b7a43,#b8f5d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px;line-height:1.2}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,label.chip:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+pre,.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:600;color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 18px}
+header p{margin:8px 0 0;color:var(--mute);max-width:70ch}
+.lab{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start;padding-bottom:40px}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stagecol{order:2}.setcol{order:1}
+@media(max-width:860px){.stagecol{order:1}.setcol{order:2}}
+#stage{position:relative;background:#141414;color:#f2f2f2;border-radius:14px;min-height:clamp(320px,52vh,520px);display:grid;place-items:center;overflow:hidden;user-select:none}
+#stim{font:700 clamp(52px,9vw,104px)/1 Inter,Arial,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+#fb{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-weight:600;font-size:18px;color:#ffb3b3;min-height:1.4em}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#141414}
+#msg[hidden]{display:none}
+#msg .in{max-width:520px}
+#msg h3{font-size:26px;margin-bottom:10px;color:#fff}
+#msg p{margin:0 0 14px;color:#cfcfcf}
+#msg button{background:var(--mint);color:var(--mint-ink);border:0;padding:0 28px;font-size:17px}
+#msg kbd,.pad kbd{font:600 14px Inter,sans-serif;border:1px solid #555;border-radius:5px;padding:1px 6px}
+#prog{position:absolute;top:14px;right:16px;font-size:14px;color:#9a9a9a}
+.pad{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pad button{flex:1 1 90px;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px}
+.pad kbd{border-color:var(--line)}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0}
+</style>
+<header class="wrap">
+  <h1>Stroop lab</h1>
+  <p>Choose the settings of a Stroop experiment, run yourself through it, and look at how your reaction times change across conditions. Each run is saved below so you can compare settings.</p>
+</header>
+
+<main class="wrap lab">
+  <section class="stagecol" aria-label="Experiment">
+    <div id="stage">
+      <div id="stim" aria-live="off"></div>
+      <div id="fb" aria-live="polite"></div>
+      <div id="prog"></div>
+      <div id="msg"><div class="in">
+        <h3>Ready when you are</h3>
+        <p>Set the parameters, then press Start. You'll see a color word on each trial and respond with a key or by tapping a button below.</p>
+        <button id="startBtn" type="button">Start run</button>
+      </div></div>
+    </div>
+    <div class="pad" id="pad" aria-label="Response buttons"></div>
+    <p class="hint">Keyboard: press the first letter of the color. <kbd>Esc</kbd> stops a run. Nothing you do here is sent anywhere; runs are kept only in this browser.</p>
+  </section>
+
+<style>
+.setcol{background:var(--panel);border-radius:14px;padding:18px}
+fieldset{border:0;margin:0 0 18px;padding:0}
+legend,.lbl{font-weight:600;margin-bottom:6px;display:block;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;margin-bottom:8px}
+.row label{font-size:15px}
+.row input,select,.full{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;font-size:15px;text-align:center;padding:4px}
+.seg input{position:absolute;opacity:0}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);font-weight:600}
+.seg label:focus-within{outline:3px solid var(--acc);outline-offset:-3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+label.chip{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:20px;cursor:pointer;font-size:15px;background:var(--bg)}
+label.chip input{position:absolute;opacity:0}
+label.chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+label.chip:has(input:checked){border-color:var(--ink);font-weight:600}
+label.chip:not(:has(input:checked)){opacity:.5}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px}
+.small{font-size:13px;color:var(--mute);margin:4px 0 0}
+#warn{color:#c0392b;font-size:14px;margin:0 0 10px;min-height:0}
+</style>
+  <form class="setcol" id="settings" aria-label="Parameters">
+    <fieldset>
+      <label class="lbl" for="preset">Start from a preset</label>
+      <select id="preset">
+        <option value="classic">Classic: name the ink color</option>
+        <option value="reverse">Reverse: read the word</option>
+        <option value="mostlyCon">Mostly congruent (45 : 15)</option>
+        <option value="mostlyInc">Mostly incongruent (15 : 45)</option>
+        <option value="speeded">Speeded: 800 ms deadline</option>
+        <option value="custom" hidden>Custom</option>
+      </select>
+    </fieldset>
+
+    <fieldset>
+      <legend>Task</legend>
+      <div class="seg">
+        <label><input type="radio" name="task" value="name" checked>Name the ink color</label>
+        <label><input type="radio" name="task" value="read">Read the word</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Colors used</legend>
+      <div class="chips" id="chips"></div>
+      <p class="small">Pick at least 3. Red and green together are hard for some color-blind students.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Trials per condition</legend>
+      <div class="row"><label for="nC">Congruent (word matches ink)</label><input id="nC" type="number" min="0" max="120" value="20"></div>
+      <div class="row"><label for="nI">Incongruent (word differs from ink)</label><input id="nI" type="number" min="0" max="120" value="20"></div>
+      <div class="row"><label for="nN">Neutral</label><input id="nN" type="number" min="0" max="120" value="20"></div>
+      <label class="lbl" for="neutral" style="margin-top:6px">Neutral stimulus</label>
+      <select id="neutral">
+        <option value="x">XXXX in color</option>
+        <option value="words">Non-color words in color (DOG, CHAIR…)</option>
+      </select>
+      <p class="small">When reading the word, neutral trials show a color word in gray ink.</p>
+    </fieldset>
+
+    <fieldset>
+      <label class="lbl" for="order">Trial order</label>
+      <select id="order">
+        <option value="mixed">Mixed (random)</option>
+        <option value="blocked">Blocked: congruent, then incongruent, then neutral</option>
+      </select>
+    </fieldset>
+
+    <fieldset>
+      <legend>Timing (milliseconds)</legend>
+      <div class="row"><label for="fix">Fixation cross</label><input id="fix" type="number" min="0" max="3000" step="50" value="500"></div>
+      <div class="row"><label for="dl">Response deadline (0 = none)</label><input id="dl" type="number" min="0" max="10000" step="100" value="3000"></div>
+      <div class="row"><label for="iti">Gap between trials</label><input id="iti" type="number" min="0" max="3000" step="50" value="500"></div>
+    </fieldset>
+
+    <fieldset>
+      <div class="row"><label for="prac">Practice trials (not scored)</label><input id="prac" type="number" min="0" max="30" value="6"></div>
+      <label class="check"><input type="checkbox" id="feedback" checked>Show feedback after errors</label>
+      <label class="lbl" for="label" style="margin-top:6px">Name this run (optional)</label>
+      <input id="label" class="full" type="text" maxlength="40" placeholder="e.g. default settings, try 1">
+    </fieldset>
+    <p id="warn" role="alert"></p>
+    <button type="button" class="pri" id="startBtn2" style="width:100%">Start run</button>
+  </form>
+</main>
+
+<style>
+#results{background:var(--mint);color:var(--mint-ink);padding:40px 0}
+#results .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px;align-items:start}
+@media(max-width:860px){#results .grid{grid-template-columns:minmax(0,1fr)}}
+#effect{font:700 clamp(56px,9vw,96px)/1 "Space Grotesk",sans-serif;margin:14px 0 4px}
+#effectNote{margin:0;max-width:46ch}
+.bars{display:grid;gap:14px;margin-top:6px}
+.bar .top{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:600;flex-wrap:wrap}
+.bar .top span:last-child{font-weight:500}
+.track{height:28px;background:rgba(13,59,34,.12);border-radius:6px;margin-top:4px}
+.fill{height:100%;background:var(--mint-ink);border-radius:6px}
+#results .empty{opacity:.75}
+#results button{background:transparent;border-color:var(--mint-ink);color:var(--mint-ink)}
+</style>
+<section id="results" aria-label="Results of the latest run">
+  <div class="wrap">
+    <h2 id="resTitle">Your results will appear here</h2>
+    <div class="grid">
+      <div>
+        <div id="effect">–</div>
+        <p id="effectNote" class="empty">The Stroop effect is the mean reaction time on incongruent trials minus the mean on congruent trials. Only correct responses are counted.</p>
+      </div>
+      <div>
+        <h3>Mean reaction time by condition</h3>
+        <div class="bars" id="bars"><p class="empty">Run the experiment to fill this in.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#history{padding:40px 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#copyBox{width:100%;height:140px;margin-top:10px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel)}
+#copyBox[hidden]{display:none}
+#status{font-size:14px;color:var(--acc);min-height:1.4em;margin:0}
+</style>
+<section id="history" class="wrap" aria-label="All runs">
+  <h2>Compare your runs</h2>
+  <p style="color:var(--mute);max-width:70ch;margin:8px 0 0">Times are mean reaction times on correct trials, in milliseconds. Copy the data and paste it into a spreadsheet to graph or analyze it.</p>
+  <div class="tools">
+    <button type="button" id="copyRuns">Copy run summaries</button>
+    <button type="button" id="copyTrials">Copy every trial (all runs)</button>
+    <button type="button" id="clearRuns">Clear all runs</button>
+  </div>
+  <p id="status" aria-live="polite"></p>
+  <textarea id="copyBox" hidden readonly aria-label="Data to copy"></textarea>
+  <div class="scroll"><table class="stack" id="runTable">
+    <thead><tr><th>Run</th><th>Name</th><th>Task</th><th>Colors</th><th>Trials C / I / N</th><th>Order</th><th>Deadline</th><th>Congruent</th><th>Incongruent</th><th>Neutral</th><th>Stroop effect</th><th>Accuracy</th></tr></thead>
+    <tbody id="runBody"><tr><td colspan="12" style="color:var(--mute)">No runs yet.</td></tr></tbody>
+  </table></div>
+</section>
+
+<style>
+#about{border-top:1px solid var(--line);padding:40px 0 60px}
+#about .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:16px}
+@media(max-width:860px){#about .cols{grid-template-columns:minmax(0,1fr)}}
+#about p,#about li{max-width:68ch}
+#about ol{padding-left:22px;margin:8px 0}
+#about li{margin-bottom:10px}
+</style>
+<section id="about" class="wrap">
+  <h2>What to explore</h2>
+  <div class="cols">
+    <div>
+      <h3>The task</h3>
+      <p>J. Ridley Stroop reported in 1935 that people are slower to name the ink color of a word when the word names a different color (RED printed in blue) than when it doesn't. Reading is so practiced that the word's meaning gets processed even when you're trying to ignore it, and it competes with the answer you need to give.</p>
+      <p>A <b>congruent</b> trial has the word and ink match. An <b>incongruent</b> trial has them conflict. A <b>neutral</b> trial has no conflicting color word, which lets you ask whether the difference comes from the conflict slowing you down, the match speeding you up, or both.</p>
+      <p>Your data come from one person, so they're noisy. Run the same settings twice before deciding that a change in settings made a difference.</p>
+    </div>
+    <div>
+      <h3>Questions to test</h3>
+      <ol>
+        <li>With the classic settings, how much slower are incongruent trials than congruent ones? Is neutral closer to congruent or to incongruent?</li>
+        <li>Switch to <b>Read the word</b>. Does the ink color interfere with reading as much as the word interfered with color naming? Why might the two differ?</li>
+        <li>Compare <b>mostly congruent</b> with <b>mostly incongruent</b>. Does the size of the effect depend on how often conflict happens?</li>
+        <li>Set a short response deadline. What happens to your accuracy, and to your reaction times?</li>
+        <li>Use 3 colors, then 6. Does having more response choices change the effect?</li>
+        <li>Try blocked order. What else changes when all incongruent trials come together and late in the run?</li>
+        <li>Compare XXXX with non-color words as the neutral condition. Which is the better baseline, and why?</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const COLORS=[
+  {id:'red',key:'r',hex:'#ff4d4d'},
+  {id:'green',key:'g',hex:'#3ddc6a'},
+  {id:'blue',key:'b',hex:'#5b95ff'},
+  {id:'yellow',key:'y',hex:'#ffe14d'},
+  {id:'purple',key:'p',hex:'#c98bff'},
+  {id:'orange',key:'o',hex:'#ff9a3c'}];
+const GRAY='#d6d6d6';
+const NWORDS=['DOG','CHAIR','HOUSE','PAPER','LAMP','TABLE','RIVER','BOOK'];
+const COND=['congruent','incongruent','neutral'];
+const CLABEL={congruent:'Congruent',incongruent:'Incongruent',neutral:'Neutral'};
+const PRESETS={
+  classic:{task:'name',nC:20,nI:20,nN:20,dl:3000,order:'mixed'},
+  reverse:{task:'read',nC:20,nI:20,nN:20,dl:3000,order:'mixed'},
+  mostlyCon:{task:'name',nC:45,nI:15,nN:0,dl:3000,order:'mixed'},
+  mostlyInc:{task:'name',nC:15,nI:45,nN:0,dl:3000,order:'mixed'},
+  speeded:{task:'name',nC:20,nI:20,nN:20,dl:800,order:'mixed'}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId=id=>COLORS.find(c=>c.id===id);
+const KEY='stroopLab.runs.v1',SKEY='stroopLab.settings.v1';
+
+let runs=[];
+try{runs=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){runs=[]}
+
+$('chips').innerHTML=COLORS.map((c,i)=>`<label class="chip"><input type="checkbox" value="${c.id}" ${i<4?'checked':''}><i style="background:${c.hex}"></i>${c.id}</label>`).join('');
+
+function getS(){
+  const n=(id,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(+$(id).value||0)));
+  return{
+    task:document.querySelector('input[name=task]:checked').value,
+    colors:[...document.querySelectorAll('#chips input:checked')].map(i=>i.value),
+    nC:n('nC',0,120),nI:n('nI',0,120),nN:n('nN',0,120),
+    neutral:$('neutral').value,order:$('order').value,
+    fix:n('fix',0,3000),dl:n('dl',0,10000),iti:n('iti',0,3000),
+    prac:n('prac',0,30),feedback:$('feedback').checked,
+    label:$('label').value.trim().slice(0,40)};
+}
+function setS(s){
+  if(s.task)document.querySelector(`input[name=task][value=${s.task}]`).checked=true;
+  if(s.colors)document.querySelectorAll('#chips input').forEach(i=>i.checked=s.colors.includes(i.value));
+  for(const k of['nC','nI','nN','fix','dl','iti','prac'])if(s[k]!=null)$(k).value=s[k];
+  if(s.neutral)$('neutral').value=s.neutral;
+  if(s.order)$('order').value=s.order;
+  if(s.feedback!=null)$('feedback').checked=s.feedback;
+}
+function validate(){
+  const s=getS();let w='';
+  if(s.colors.length<3)w='Pick at least 3 colors.';
+  else if(s.nC+s.nI+s.nN===0)w='Add at least one trial.';
+  $('warn').textContent=w;
+  $('startBtn').disabled=$('startBtn2').disabled=!!w;
+  return!w;
+}
+function saveSettings(){try{const s=getS();delete s.label;localStorage.setItem(SKEY,JSON.stringify(s))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem(SKEY));if(s)setS(s)}catch(e){}
+
+$('preset').addEventListener('change',e=>{
+  const p=PRESETS[e.target.value];if(!p)return;
+  setS(p);validate();saveSettings();
+});
+$('settings').addEventListener('input',e=>{
+  if(e.target.id!=='preset'&&e.target.id!=='label')$('preset').value='custom';
+  validate();saveSettings();
+});
+$('settings').addEventListener('submit',e=>e.preventDefault());
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function makeTrials(s,counts){
+  const k=s.colors.length,out={congruent:[],incongruent:[],neutral:[]};
+  const off=Math.floor(Math.random()*k);
+  for(let i=0;i<counts.congruent;i++){const c=s.colors[(i+off)%k];out.congruent.push({cond:'congruent',word:c.toUpperCase(),ink:c})}
+  for(let i=0;i<counts.incongruent;i++){
+    const c=s.colors[(i+off)%k],others=s.colors.filter(x=>x!==c);
+    const w=others[(Math.floor(i/k)+i)%others.length];
+    out.incongruent.push({cond:'incongruent',word:w.toUpperCase(),ink:c});
+  }
+  for(let i=0;i<counts.neutral;i++){
+    const c=s.colors[(i+off)%k];
+    if(s.task==='read')out.neutral.push({cond:'neutral',word:c.toUpperCase(),ink:'gray'});
+    else out.neutral.push({cond:'neutral',word:s.neutral==='x'?'XXXX':NWORDS[i%NWORDS.length],ink:c});
+  }
+  for(const c of COND)shuffle(out[c]);
+  let all=s.order==='blocked'?[...out.congruent,...out.incongruent,...out.neutral]:shuffle([...out.congruent,...out.incongruent,...out.neutral]);
+  return all.map(t=>({...t,answer:s.task==='name'?t.ink:t.word.toLowerCase()}));
+}
+
+let S=null,running=false,aborted=false,responder=null,starter=null;
+const sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms);sleepers.push(()=>{clearTimeout(t);r()})});
+let sleepers=[];
+const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+function check(){if(aborted)throw new Error('abort')}
+
+function showMsg(title,body,btn){
+  const m=$('msg');m.hidden=false;
+  m.querySelector('h3').textContent=title;
+  m.querySelector('p').innerHTML=body;
+  const b=m.querySelector('button');b.textContent=btn;b.disabled=false;
+}
+function waitStart(){return new Promise(r=>{starter=()=>{starter=null;$('msg').hidden=true;r()};sleepers.push(()=>{starter=null;r()})})}
+
+function buildPad(s){
+  $('pad').innerHTML=s.colors.map(id=>`<button type="button" data-c="${id}"><kbd>${byId(id).key.toUpperCase()}</kbd>${id}</button>`).join('');
+}
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b&&responder)responder(b.dataset.c)});
+
+function waitResp(dl){
+  return new Promise(r=>{
+    let t=null;
+    responder=c=>{responder=null;if(t)clearTimeout(t);r({c,t:performance.now()})};
+    if(dl>0)t=setTimeout(()=>{responder=null;r({c:null,t:performance.now()})},dl);
+    sleepers.push(()=>{if(t)clearTimeout(t);responder=null;r({c:null,t:0})});
+  });
+}
+
+async function trial(t,practice,idx,total){
+  const stim=$('stim'),fb=$('fb');
+  $('prog').textContent=practice?`Practice ${idx}/${total}`:`${idx} / ${total}`;
+  fb.textContent='';
+  stim.style.color='#f2f2f2';stim.textContent='+';
+  await sleep(S.fix);check();
+  stim.textContent=t.word;stim.style.color=t.ink==='gray'?GRAY:byId(t.ink).hex;
+  await frame();check();
+  const t0=performance.now();
+  const r=await waitResp(S.dl);check();
+  stim.textContent='';
+  const res={...t,response:r.c||'',timedOut:r.c===null,correct:r.c===t.answer,rt:r.c?Math.round(r.t-t0):null};
+  if((practice||S.feedback)&&!res.correct){fb.textContent=res.timedOut?'Too slow':'Wrong';await sleep(600);check();fb.textContent=''}
+  await sleep(S.iti);check();
+  return res;
+}
+
+async function run(){
+  if(running||!validate())return;
+  S=getS();running=true;aborted=false;sleepers=[];
+  document.querySelectorAll('#settings input,#settings select,#settings button').forEach(e=>e.disabled=true);
+  buildPad(S);
+  $('stage').scrollIntoView({behavior:'smooth',block:'center'});
+  const keys=S.colors.map(id=>`<kbd>${byId(id).key.toUpperCase()}</kbd> ${id}`).join(' &nbsp; ');
+  const what=S.task==='name'?'the <b>ink color</b> of each word. Ignore what the word says.':'what the <b>word says</b>. Ignore the ink color.';
+  try{
+    const main=makeTrials(S,{congruent:S.nC,incongruent:S.nI,neutral:S.nN});
+    const enabled=COND.filter(c=>({congruent:S.nC,incongruent:S.nI,neutral:S.nN})[c]>0);
+    const pc={congruent:0,incongruent:0,neutral:0};
+    for(let i=0;i<S.prac;i++)pc[enabled[i%enabled.length]]++;
+    const prac=shuffle(makeTrials(S,pc));
+    if(prac.length){
+      showMsg('Practice',`Respond to ${what} Go as fast as you can without making mistakes.<br><br>${keys}<br><br>${prac.length} practice trials first. These don't count.`,'Start practice');
+      await waitStart();check();
+      for(let i=0;i<prac.length;i++)await trial(prac[i],true,i+1,prac.length);
+      showMsg('Practice done','Now the real trials. Keep going as fast and accurately as you can.','Start');
+    }else showMsg('Instructions',`Respond to ${what} Go as fast as you can without making mistakes.<br><br>${keys}`,'Start');
+    await waitStart();check();
+    const out=[];
+    for(let i=0;i<main.length;i++)out.push(await trial(main[i],false,i+1,main.length));
+    const rec={id:(runs.at(-1)?.id||0)+1,when:new Date().toLocaleString(),settings:S,trials:out};
+    runs.push(rec);
+    try{localStorage.setItem(KEY,JSON.stringify(runs))}catch(e){}
+    showMsg('Run complete','Your results are below. Change a setting and run again to compare.','Run again');
+    renderLatest(rec);renderRuns();
+    setTimeout(()=>$('results').scrollIntoView({behavior:'smooth'}),300);
+  }catch(e){
+    showMsg('Run stopped','Nothing from this run was saved.','Start run');
+  }finally{
+    running=false;responder=null;starter=null;$('prog').textContent='';$('stim').textContent='';$('fb').textContent='';
+    document.querySelectorAll('#settings input,#settings select,#settings button').forEach(e=>e.disabled=false);
+    validate();
+  }
+}
+
+$('startBtn').addEventListener('click',()=>{if(starter)starter();else run()});
+$('startBtn2').addEventListener('click',run);
+document.addEventListener('keydown',e=>{
+  if(!running)return;
+  if(e.key==='Escape'){aborted=true;sleepers.forEach(f=>f());return}
+  if(starter&&(e.key===' '||e.key==='Enter')){e.preventDefault();starter();return}
+  if(responder&&!e.repeat){
+    const c=S.colors.find(id=>byId(id).key===e.key.toLowerCase());
+    if(c){e.preventDefault();responder(c)}
+  }
+  if(e.key===' ')e.preventDefault();
+});
+
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const median=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+function summ(r){
+  const o={};
+  for(const c of COND){
+    const t=r.trials.filter(x=>x.cond===c);
+    const rts=t.filter(x=>x.correct).map(x=>x.rt);
+    o[c]={n:t.length,acc:t.length?t.filter(x=>x.correct).length/t.length:null,mean:mean(rts),med:median(rts)};
+  }
+  const all=r.trials;o.acc=all.length?all.filter(x=>x.correct).length/all.length:null;
+  o.effect=o.congruent.mean!=null&&o.incongruent.mean!=null?o.incongruent.mean-o.congruent.mean:null;
+  return o;
+}
+const ms=v=>v==null?'–':Math.round(v)+' ms';
+const pct=v=>v==null?'–':Math.round(v*100)+'%';
+
+function renderLatest(r){
+  const s=summ(r),task=r.settings.task==='name'?'naming ink color':'reading the word';
+  if(s.effect!=null){
+    const d=Math.round(s.effect);
+    $('resTitle').textContent=d>=0?`Incongruent trials were ${d} ms slower than congruent ones`:`Incongruent trials were ${-d} ms faster than congruent ones`;
+    $('effect').textContent=(d>0?'+':'')+d+' ms';
+  }else{
+    $('resTitle').textContent='Run '+r.id+' results';
+    $('effect').textContent='–';
+  }
+  let note=`Run ${r.id}${r.settings.label?' ('+r.settings.label+')':''}, ${task}. Stroop effect = incongruent minus congruent mean reaction time, correct trials only.`;
+  if(s.neutral.mean!=null&&s.effect!=null)note+=` Compared with neutral, incongruent was ${Math.round(s.incongruent.mean-s.neutral.mean)} ms slower and congruent was ${Math.round(s.neutral.mean-s.congruent.mean)} ms faster.`;
+  $('effectNote').textContent=note;$('effectNote').classList.remove('empty');
+  const max=Math.max(...COND.map(c=>s[c].mean||0),1);
+  $('bars').innerHTML=COND.filter(c=>s[c].n).map(c=>`<div class="bar"><div class="top"><span>${CLABEL[c]}: ${ms(s[c].mean)}</span><span>median ${ms(s[c].med)} · ${pct(s[c].acc)} correct · ${s[c].n} trials</span></div><div class="track"><div class="fill" style="width:${((s[c].mean||0)/max*100).toFixed(1)}%"></div></div></div>`).join('');
+}
+
+function renderRuns(){
+  if(!runs.length){$('runBody').innerHTML='<tr><td colspan="12" style="color:var(--mute)">No runs yet.</td></tr>';return}
+  $('runBody').innerHTML=runs.slice().reverse().map(r=>{
+    const s=summ(r),st=r.settings;
+    return`<tr><td>${r.id}</td><td>${esc(st.label||'')}</td><td>${st.task==='name'?'Name ink':'Read word'}</td><td>${st.colors.length}</td><td>${st.nC} / ${st.nI} / ${st.nN}</td><td>${st.order==='mixed'?'Mixed':'Blocked'}</td><td>${st.dl?st.dl+' ms':'None'}</td><td>${ms(s.congruent.mean)}</td><td>${ms(s.incongruent.mean)}</td><td>${ms(s.neutral.mean)}</td><td><b>${s.effect==null?'–':Math.round(s.effect)+' ms'}</b></td><td>${pct(s.acc)}</td></tr>`;
+  }).join('');
+}
+
+async function copy(text,what){
+  const box=$('copyBox');
+  try{await navigator.clipboard.writeText(text);box.hidden=true;$('status').textContent=what+' copied. Paste into a spreadsheet.'}
+  catch(e){box.hidden=false;box.value=text;box.focus();box.select();$('status').textContent='Copying was blocked here. The data is selected in the box below; copy it with Ctrl+C or Cmd+C.'}
+}
+const r0=v=>v==null?'':Math.round(v);
+$('copyRuns').addEventListener('click',()=>{
+  if(!runs.length){$('status').textContent='No runs to copy yet.';return}
+  const h=['run','name','date','task','colors','n_congruent','n_incongruent','n_neutral','neutral_type','order','fixation_ms','deadline_ms','iti_ms','feedback','congruent_mean_rt','incongruent_mean_rt','neutral_mean_rt','congruent_median_rt','incongruent_median_rt','neutral_median_rt','congruent_acc','incongruent_acc','neutral_acc','stroop_effect_ms','overall_acc'];
+  const rows=runs.map(r=>{const s=summ(r),st=r.settings;return[r.id,st.label||'',r.when,st.task,st.colors.join(' '),st.nC,st.nI,st.nN,st.neutral,st.order,st.fix,st.dl,st.iti,st.feedback?'on':'off',r0(s.congruent.mean),r0(s.incongruent.mean),r0(s.neutral.mean),r0(s.congruent.med),r0(s.incongruent.med),r0(s.neutral.med),s.congruent.acc??'',s.incongruent.acc??'',s.neutral.acc??'',r0(s.effect),s.acc??'']});
+  copy([h,...rows].map(r=>r.join('\t')).join('\n'),'Run summaries');
+});
+$('copyTrials').addEventListener('click',()=>{
+  if(!runs.length){$('status').textContent='No runs to copy yet.';return}
+  const h=['run','name','task','trial','condition','word','ink','correct_answer','response','correct','timed_out','rt_ms'];
+  const rows=[];
+  runs.forEach(r=>r.trials.forEach((t,i)=>rows.push([r.id,r.settings.label||'',r.settings.task,i+1,t.cond,t.word,t.ink,t.answer,t.response,t.correct?1:0,t.timedOut?1:0,t.rt??''])));
+  copy([h,...rows].map(r=>r.join('\t')).join('\n'),'Trial data');
+});
+let clearArmed=false;
+$('clearRuns').addEventListener('click',e=>{
+  if(!runs.length)return;
+  if(!clearArmed){clearArmed=true;e.target.textContent='Click again to delete all runs';setTimeout(()=>{clearArmed=false;e.target.textContent='Clear all runs'},4000);return}
+  runs=[];try{localStorage.removeItem(KEY)}catch(err){}
+  clearArmed=false;e.target.textContent='Clear all runs';
+  renderRuns();$('status').textContent='All runs deleted.';
+});
+
+validate();renderRuns();
+if(runs.length)renderLatest(runs.at(-1));
+}
+</script>
+</body>
+</html>
